@@ -1,0 +1,955 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>BrowseRead — Standby Bridge</title>
+<style>
+  :root {
+    --bg: #0b0e14;
+    --surface: #121722;
+    --surface-2: #181f2e;
+    --surface-hover: #1e273a;
+    --border: rgba(255, 255, 255, 0.08);
+    --border-strong: rgba(255, 255, 255, 0.18);
+    --text: #eef2f8;
+    --muted: #8b96a8;
+    --accent: #3b82f6;
+    --accent-soft: rgba(59, 130, 246, 0.16);
+    --green: #22c55e;
+    --green-soft: rgba(34, 197, 94, 0.15);
+    --amber: #f59e0b;
+    --amber-soft: rgba(245, 158, 11, 0.15);
+    --red: #ef4444;
+    --shadow: 0 12px 34px rgba(0, 0, 0, 0.42);
+    --radius: 12px;
+  }
+
+  [data-theme="light"] {
+    --bg: #f4f6fa;
+    --surface: #ffffff;
+    --surface-2: #f8fafc;
+    --surface-hover: #eef2f7;
+    --border: rgba(15, 23, 42, 0.09);
+    --border-strong: rgba(15, 23, 42, 0.18);
+    --text: #0f172a;
+    --muted: #64748b;
+    --accent: #2563eb;
+    --accent-soft: rgba(37, 99, 235, 0.12);
+    --green: #16a34a;
+    --green-soft: rgba(22, 163, 74, 0.12);
+    --amber: #d97706;
+    --amber-soft: rgba(217, 119, 6, 0.12);
+    --red: #dc2626;
+    --shadow: 0 8px 24px rgba(15, 23, 42, 0.08);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: "Segoe UI Variable", "Segoe UI", Inter, system-ui, -apple-system, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  ::-webkit-scrollbar { width: 7px; height: 7px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 99px; }
+
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 12px 18px;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    flex-shrink: 0;
+  }
+
+  .left-bar {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  /* Iconic Cheat Engine-style "Select Tab / Process" button */
+  .ce-select-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 13px;
+    border-radius: 10px;
+    border: 1px solid var(--accent);
+    background: var(--accent-soft);
+    color: var(--text);
+    font-weight: 700;
+    font-size: 13px;
+    cursor: pointer;
+    transition: all 0.16s ease;
+  }
+  .ce-select-btn:hover { background: var(--accent); color: #fff; }
+  .ce-select-btn.pulse {
+    box-shadow: 0 0 0 2px var(--accent-soft), 0 0 16px rgba(59, 130, 246, 0.35);
+  }
+  .ce-select-btn svg { width: 18px; height: 18px; flex-shrink: 0; }
+
+  .brand-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: var(--amber);
+    box-shadow: 0 0 10px var(--amber);
+  }
+  .brand-dot.connected { background: var(--green); box-shadow: 0 0 12px var(--green); }
+
+  .status-pill {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 14px;
+    border-radius: 999px;
+    font-size: 12.5px;
+    font-weight: 600;
+    background: var(--amber-soft);
+    color: var(--amber);
+    max-width: 44vw;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .status-pill.connected { background: var(--green-soft); color: var(--green); }
+
+  .header-actions { display: flex; align-items: center; gap: 8px; }
+
+  button {
+    font-family: inherit;
+    font-size: 12.5px;
+    font-weight: 600;
+    border: 1px solid var(--border);
+    background: var(--surface-2);
+    color: var(--text);
+    padding: 7px 12px;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: all 0.14s ease;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  button:hover { background: var(--surface-hover); border-color: var(--border-strong); }
+  button.primary { background: var(--accent); color: #fff; border-color: transparent; }
+  button.primary:hover { filter: brightness(1.08); }
+  button.danger { color: var(--red); }
+
+  input {
+    font-family: inherit;
+    font-size: 12.5px;
+    background: var(--surface-2);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 8px 11px;
+    outline: none;
+  }
+  input:focus { border-color: var(--accent); }
+
+  main {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    padding: 14px;
+    min-height: 0;
+  }
+
+  .card {
+    flex: 1;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  .card-header {
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-shrink: 0;
+  }
+  .card-title {
+    font-size: 12px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--muted);
+  }
+
+  .toolbar {
+    padding: 10px 16px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    flex-wrap: wrap;
+    flex-shrink: 0;
+  }
+  .toolbar input.grow { flex: 1; min-width: 180px; }
+
+  .scope-pills { display: flex; gap: 6px; flex-wrap: wrap; }
+  .pill-btn { padding: 5px 12px; border-radius: 999px; font-size: 12px; }
+  .pill-btn.active { background: var(--accent); color: #fff; border-color: transparent; }
+
+  .div-list {
+    height: 220px;
+    min-height: 0;
+    flex-shrink: 0;
+    overflow-y: auto;
+    padding: 10px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  /* IDE-style draggable vertical splitter */
+  .resizer {
+    height: 8px;
+    flex-shrink: 0;
+    cursor: ns-resize;
+    background: var(--surface-2);
+    border-top: 1px solid var(--border);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: background 0.14s ease;
+    user-select: none;
+  }
+  .resizer::after {
+    content: "";
+    width: 42px;
+    height: 3px;
+    border-radius: 99px;
+    background: var(--border-strong);
+    transition: background 0.14s ease, width 0.14s ease;
+  }
+  .resizer:hover, .resizer.dragging { background: var(--accent-soft); }
+  .resizer:hover::after, .resizer.dragging::after { background: var(--accent); width: 64px; }
+  .div-item {
+    padding: 9px 12px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--surface-2);
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+  }
+  .div-item:hover { background: var(--surface-hover); }
+  .div-item.selected { border-color: var(--accent); background: var(--accent-soft); }
+  .div-meta { display: flex; justify-content: space-between; align-items: center; font-size: 12.5px; font-weight: 600; }
+  .div-preview { font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  .badge {
+    font-size: 10.5px;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: var(--accent-soft);
+    color: var(--accent);
+    flex-shrink: 0;
+  }
+  .badge.green { background: var(--green-soft); color: var(--green); }
+
+  .preview-wrap {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    min-height: 120px;
+    padding: 12px 16px;
+    gap: 8px;
+  }
+  .trunc-banner {
+    display: none;
+    padding: 7px 11px;
+    border-radius: 8px;
+    background: var(--amber-soft);
+    color: var(--amber);
+    font-size: 12px;
+    font-weight: 600;
+  }
+  .trunc-banner.show { display: block; }
+
+  textarea.preview {
+    flex: 1;
+    width: 100%;
+    resize: none;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: var(--surface-2);
+    color: var(--text);
+    padding: 12px;
+    font-family: "Cascadia Code", Consolas, monospace;
+    font-size: 12.5px;
+    line-height: 1.5;
+    outline: none;
+  }
+
+  footer {
+    padding: 8px 18px;
+    background: var(--surface);
+    border-top: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 12px;
+    color: var(--muted);
+    flex-shrink: 0;
+  }
+
+  code {
+    background: var(--surface-2);
+    padding: 2px 6px;
+    border-radius: 5px;
+    font-family: "Cascadia Code", Consolas, monospace;
+    font-size: 11.5px;
+    color: var(--text);
+  }
+
+  .empty-state {
+    padding: 28px 18px;
+    text-align: center;
+    color: var(--muted);
+    font-size: 13px;
+    line-height: 1.6;
+  }
+
+  /* Cheat Engine-Style "Select Browser Tab" Modal */
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(5, 8, 14, 0.72);
+    backdrop-filter: blur(4px);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 50;
+    padding: 20px;
+  }
+  .modal-backdrop.open { display: flex; }
+
+  .modal {
+    width: min(760px, 95vw);
+    max-height: 82vh;
+    background: var(--surface);
+    border: 1px solid var(--border-strong);
+    border-radius: 14px;
+    box-shadow: var(--shadow);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .modal-header {
+    padding: 14px 18px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .modal-title { font-size: 15px; font-weight: 700; display: flex; align-items: center; gap: 8px; }
+  .modal-search {
+    padding: 12px 18px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    gap: 8px;
+  }
+  .modal-search input { flex: 1; font-size: 13.5px; padding: 9px 12px; }
+  .modal-list {
+    flex: 1;
+    overflow-y: auto;
+    padding: 12px 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-height: 260px;
+  }
+  .tab-row {
+    padding: 10px 13px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: var(--surface-2);
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    transition: all 0.12s ease;
+  }
+  .tab-row:hover { background: var(--surface-hover); border-color: var(--border-strong); }
+  .tab-row.selected { border-color: var(--accent); background: var(--accent-soft); }
+  .tab-row.active-attached { border-color: var(--green); }
+  .tab-row-top { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+  .tab-row-title { font-size: 13.5px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .tab-row-url { font-size: 11.5px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+  .modal-footer {
+    padding: 12px 18px;
+    border-top: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    background: var(--surface-2);
+  }
+  .setup-box {
+    text-align: left;
+    background: var(--surface-2);
+    border: 1px solid var(--border-strong);
+    border-radius: 10px;
+    padding: 14px 16px;
+    margin: 8px auto;
+    max-width: 580px;
+    font-size: 12.5px;
+    line-height: 1.65;
+  }
+  .setup-box ol { margin-left: 18px; margin-top: 6px; }
+  .link-btn {
+    background: transparent;
+    border: none;
+    color: var(--accent);
+    padding: 2px 4px;
+    text-decoration: underline;
+    font-size: 12px;
+  }
+</style>
+</head>
+<body>
+  <header>
+    <div class="left-bar">
+      <!-- Cheat Engine-style Select Tab / Process Icon Button -->
+      <button id="ceSelectBtn" class="ce-select-btn pulse" onclick="openTabPicker()" title="Select an existing Chrome/Edge tab to attach (Cheat Engine style)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="2" y="3" width="20" height="14" rx="2"></rect>
+          <path d="M8 21h8M12 17v4"></path>
+          <circle cx="15" cy="10" r="2.5"></circle>
+          <path d="M17 12l2 2"></path>
+        </svg>
+        <span>Select Tab</span>
+      </button>
+      <span id="brandDot" class="brand-dot"></span>
+    </div>
+
+    <div id="statusPill" class="status-pill">Status: Connected to ''</div>
+
+    <div class="header-actions">
+      <button class="danger" onclick="detachTab()">Detach</button>
+      <button id="themeBtn" onclick="toggleTheme()">Light Mode</button>
+    </div>
+  </header>
+
+  <main>
+    <section class="card">
+      <div class="card-header">
+        <span class="card-title">What <code>/browseread</code> Will Read</span>
+        <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+          <label style="font-size:12px; color:var(--muted);">Auto-Refresh:</label>
+          <select id="refreshRateInput" onchange="setRefreshRate(this.value)" style="padding:6px 10px; border-radius:8px; background:var(--surface-2); color:var(--text); border:1px solid var(--border); font-size:12px;">
+            <option value="never">Never</option>
+            <option value="realtime">Realtime (1s)</option>
+            <option value="5000">Every 5s</option>
+            <option value="10000">Every 10s</option>
+            <option value="15000">Every 15s</option>
+            <option value="30000">Every 30s</option>
+            <option value="60000">Every 60s</option>
+          </select>
+          <label style="font-size:12px; color:var(--muted);">Token Limit:</label>
+          <select id="maxCharsInput" onchange="syncSettings()" style="padding:6px 10px; border-radius:8px; background:var(--surface-2); color:var(--text); border:1px solid var(--border); font-size:12px;">
+            <option value="4000">Short (~1k tok)</option>
+            <option value="12000" selected>Normal (~3k tok)</option>
+            <option value="20000">Long (~5k tok)</option>
+          </select>
+          <button class="primary" onclick="scanReplies()">Refresh Replies</button>
+        </div>
+      </div>
+
+      <div class="toolbar">
+        <div class="scope-pills">
+          <button class="pill-btn active" data-scope="latest" onclick="setScope('latest')">Latest Reply Only</button>
+          <button class="pill-btn" data-scope="div" onclick="setScope('div')">Pick a Reply</button>
+          <button class="pill-btn" data-scope="all" onclick="setScope('all')">All Text (Capped)</button>
+        </div>
+        <button onclick="toggleAdvanced()" id="advBtn" style="margin-left:auto; font-size:11.5px; color:var(--muted);">Advanced Selector ▾</button>
+        <input id="selectorInput" class="grow" style="display:none; width:100%;" placeholder="Optional CSS selector (e.g. model-response, .font-claude-response, div.msg)" onchange="syncSettings()" />
+      </div>
+
+      <div id="divList" class="div-list">
+        <div class="empty-state">
+          Click <b>Select Tab</b> (top-left) to attach to any <b>existing</b> Gemini, ChatGPT, Claude, or Chrome tab.<br/>
+          Once attached, just leave this window on standby and run <code>/browseread ...</code> in Antigravity.
+        </div>
+      </div>
+
+      <div id="paneResizer" class="resizer" title="Drag up/down to resize preview — double-click to reset"></div>
+
+      <div class="preview-wrap">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+          <span id="previewMeta" style="font-size:12px; color:var(--muted); font-weight:600;">Preview (0 AI tokens spent reading)</span>
+          <div style="display:flex; gap:8px; align-items:center;">
+            <label style="display:inline-flex; align-items:center; gap:5px; font-size:12px; color:var(--muted); cursor:pointer;">
+              <input type="checkbox" id="autoScrollChk" onchange="setAutoScroll(this.checked)" />
+              Auto-Scroll ↓
+            </label>
+            <button onclick="readPreview()">Refresh Preview</button>
+            <button class="primary" onclick="copyPreview()">Copy Slice</button>
+          </div>
+        </div>
+        <div id="truncBanner" class="trunc-banner">I didn't read all, to avoid excessive token usage.</div>
+        <textarea id="previewBox" class="preview" readonly placeholder="Attached tab's latest reply / selected div will appear here."></textarea>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <span id="footerStats">BrowseRead Ready on 127.0.0.1:9299  |  0 AI tokens spent scanning</span>
+    <span style="display:flex; align-items:center; gap:6px;">
+      In Antigravity chat, run: <code>/browseread</code>
+      <button class="link-btn" onclick="copyCommand()">Copy</button>
+    </span>
+  </footer>
+
+  <!-- Cheat Engine-Style "Select Browser Tab" Modal -->
+  <div id="pickerModal" class="modal-backdrop" onclick="if(event.target===this) closeTabPicker()">
+    <div class="modal">
+      <div class="modal-header">
+        <div class="modal-title">Select Existing Browser Tab to Attach</div>
+        <button onclick="closeTabPicker()">Esc / Close</button>
+      </div>
+      <div class="modal-search">
+        <input id="modalSearch" placeholder="Type to filter tabs (e.g. Gemini, Claude, ChatGPT, GitHub)..." oninput="renderModalTabs()" />
+        <button class="primary" onclick="refreshTabs()">Refresh</button>
+      </div>
+      <div id="modalTabList" class="modal-list">
+        <div class="empty-state">Scanning existing Chrome / Edge / Brave tabs...</div>
+      </div>
+      <div class="modal-footer">
+        <span style="font-size:12px; color:var(--muted);">
+          Existing Chrome not listed? Toggle <code>chrome://inspect/#remote-debugging</code>
+          <button class="link-btn" onclick="copyInspectUrl()">Copy URL</button>
+          <button class="link-btn" onclick="launchChromeFallback()">or Launch Separate Debug Chrome</button>
+        </span>
+        <div style="display:flex; gap:8px;">
+          <button onclick="closeTabPicker()">Cancel</button>
+          <button class="primary" onclick="confirmAttachSelected()">Open / Attach</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+<script>
+  let state = {
+    tabs: [],
+    attached: null,
+    highlightedTabId: null,
+    scope: 'latest',
+    selectedDiv: null,
+    customSelector: '',
+    maxChars: 12000,
+    replies: [],
+    provider: 'generic',
+    existingChromeDetected: false,
+  };
+  let isRefreshing = false;
+  let isScanningReplies = false;
+  let replyRefreshTimer = null;
+  let tabPickerTimer = null;
+  let autoScrollLatest = localStorage.getItem('br_autoscroll') === 'true';
+
+  function setAutoScroll(enabled) {
+    autoScrollLatest = Boolean(enabled);
+    localStorage.setItem('br_autoscroll', String(autoScrollLatest));
+    if (autoScrollLatest) {
+      const box = document.getElementById('previewBox');
+      box.scrollTop = box.scrollHeight;
+    }
+  }
+
+  function setRefreshRate(rate) {
+    localStorage.setItem('br_refresh_rate', rate);
+    if (replyRefreshTimer) {
+      clearInterval(replyRefreshTimer);
+      replyRefreshTimer = null;
+    }
+    if (rate === 'never') return;
+    const ms = rate === 'realtime' ? 1000 : parseInt(rate, 10);
+    if (!ms || ms < 1000) return;
+    replyRefreshTimer = setInterval(() => {
+      if (!document.hidden && state.attached && !isScanningReplies) {
+        scanReplies(true);
+      }
+    }, ms);
+  }
+
+  function applyTheme(theme) {
+    document.documentElement.setAttribute('data-theme', theme);
+    localStorage.setItem('br_theme', theme);
+    document.getElementById('themeBtn').textContent = theme === 'dark' ? 'Light Mode' : 'Dark Mode';
+  }
+  function toggleTheme() {
+    const cur = document.documentElement.getAttribute('data-theme') || 'dark';
+    applyTheme(cur === 'dark' ? 'light' : 'dark');
+  }
+  applyTheme(localStorage.getItem('br_theme') || 'dark');
+
+  async function api(path, body = null) {
+    const opts = body ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : {};
+    const res = await fetch(path, opts);
+    return await res.json();
+  }
+
+  function updateStatusUI() {
+    const pill = document.getElementById('statusPill');
+    const dot = document.getElementById('brandDot');
+    const ceBtn = document.getElementById('ceSelectBtn');
+    if (state.attached) {
+      pill.textContent = `Status: Connected to '${state.attached.title}'`;
+      pill.title = `${state.attached.title}\n${state.attached.url || ''}`;
+      pill.classList.add('connected');
+      dot.classList.add('connected');
+      ceBtn.classList.remove('pulse');
+    } else {
+      pill.textContent = `Status: Connected to ''`;
+      pill.title = 'Not connected — click Select Tab';
+      pill.classList.remove('connected');
+      dot.classList.remove('connected');
+      ceBtn.classList.add('pulse');
+    }
+  }
+
+  function toggleAdvanced() {
+    const inp = document.getElementById('selectorInput');
+    const btn = document.getElementById('advBtn');
+    const open = inp.style.display === 'none';
+    inp.style.display = open ? 'block' : 'none';
+    btn.textContent = open ? 'Advanced Selector ▴' : 'Advanced Selector ▾';
+  }
+
+  async function copyCommand() {
+    await navigator.clipboard.writeText('/browseread ');
+    document.getElementById('footerStats').textContent = 'Copied "/browseread " to clipboard';
+  }
+
+  function openTabPicker() {
+    document.getElementById('pickerModal').classList.add('open');
+    const search = document.getElementById('modalSearch');
+    search.value = '';
+    setTimeout(() => search.focus(), 40);
+    refreshTabs();
+    if (tabPickerTimer) clearInterval(tabPickerTimer);
+    tabPickerTimer = setInterval(() => {
+      if (document.getElementById('pickerModal').classList.contains('open') && !document.hidden) {
+        refreshTabs();
+      }
+    }, 1500);
+  }
+
+  function closeTabPicker() {
+    document.getElementById('pickerModal').classList.remove('open');
+    if (tabPickerTimer) {
+      clearInterval(tabPickerTimer);
+      tabPickerTimer = null;
+    }
+  }
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') closeTabPicker();
+  });
+
+  async function refreshTabs() {
+    if (isRefreshing) return;
+    isRefreshing = true;
+    const list = document.getElementById('modalTabList');
+    if (document.getElementById('pickerModal').classList.contains('open') && !state.tabs.length) {
+      list.innerHTML = `<div class="empty-state">Scanning existing Chrome / Edge / Brave tabs...<br/><small>If Chrome pops up "Allow remote debugging?", click <b>Allow</b> once.</small></div>`;
+    }
+    try {
+      const data = await api('/api/tabs');
+      state.tabs = data.tabs || [];
+      state.attached = data.attached || state.attached;
+      state.existingChromeDetected = Boolean(data.existing_chrome_detected);
+      updateStatusUI();
+      renderModalTabs();
+    } catch (e) {
+      list.innerHTML = `<div class="empty-state">Could not reach local bridge.</div>`;
+    } finally {
+      isRefreshing = false;
+    }
+  }
+
+  function renderModalTabs() {
+    const q = (document.getElementById('modalSearch').value || '').toLowerCase();
+    const list = document.getElementById('modalTabList');
+    const filtered = state.tabs.filter(t => !q || t.title.toLowerCase().includes(q) || t.url.toLowerCase().includes(q));
+    if (!filtered.length) {
+      list.innerHTML = `
+        <div class="setup-box">
+          <b>Attach to your EXISTING Chrome (no new browser needed):</b>
+          <ol>
+            <li>In your <b>already-open Chrome</b> (v144+), open <code>chrome://inspect/#remote-debugging</code></li>
+            <li>Turn ON <b>Allow remote debugging for this browser instance</b></li>
+            <li>Click <b>Refresh</b> above — Chrome will ask once to <b>Allow remote debugging</b>; click <b>Allow</b>.</li>
+          </ol>
+          <div style="margin-top:8px; color:var(--muted);">
+            Once enabled, all your existing logged-in tabs (Gemini, Claude, ChatGPT, etc.) appear right here like Cheat Engine.
+          </div>
+        </div>`;
+      return;
+    }
+    list.innerHTML = filtered.map(t => {
+      const isAttached = state.attached && state.attached.id === t.id;
+      const isSel = state.highlightedTabId === t.id;
+      return `
+        <div class="tab-row ${isSel ? 'selected' : ''} ${isAttached ? 'active-attached' : ''}"
+             onclick="highlightTab('${t.id}')"
+             ondblclick="attachTab('${t.id}')">
+          <div class="tab-row-top">
+            <span class="tab-row-title" title="${escapeHtml(t.title)}">${escapeHtml(t.title)}</span>
+            <span class="badge ${isAttached ? 'green' : ''}">${isAttached ? 'Connected' : escapeHtml(t.browser || t.domain)}</span>
+          </div>
+          <div class="tab-row-url" title="${escapeHtml(t.url)}">${escapeHtml(t.url)}</div>
+        </div>
+      `;
+    }).join('');
+  }
+
+  function highlightTab(tabId) {
+    state.highlightedTabId = tabId;
+    renderModalTabs();
+  }
+
+  async function confirmAttachSelected() {
+    const id = state.highlightedTabId || (state.tabs[0] && state.tabs[0].id);
+    if (id) await attachTab(id);
+  }
+
+  async function attachTab(tabId) {
+    const data = await api('/api/attach', { id: tabId });
+    if (data.ok) {
+      state.attached = data.attached;
+      state.selectedDiv = null;
+      updateStatusUI();
+      closeTabPicker();
+      await scanReplies();
+    }
+  }
+
+  async function detachTab() {
+    await api('/api/detach', {});
+    state.attached = null;
+    state.replies = [];
+    state.selectedDiv = null;
+    updateStatusUI();
+    renderDivs();
+    document.getElementById('previewBox').value = '';
+    document.getElementById('truncBanner').classList.remove('show');
+  }
+
+  async function copyInspectUrl() {
+    await navigator.clipboard.writeText('chrome://inspect/#remote-debugging');
+    document.getElementById('footerStats').textContent = 'Copied chrome://inspect/#remote-debugging — paste it into your existing Chrome address bar';
+  }
+
+  async function launchChromeFallback() {
+    const data = await api('/api/launch-chrome', { port: 9222 });
+    document.getElementById('footerStats').textContent = data.message || 'Launched Chrome';
+    setTimeout(refreshTabs, 2000);
+  }
+
+  async function syncSettings() {
+    state.customSelector = document.getElementById('selectorInput').value.trim();
+    state.maxChars = parseInt(document.getElementById('maxCharsInput').value, 10) || 12000;
+    await api('/api/config', {
+      scope: state.scope,
+      div_index: state.selectedDiv,
+      custom_selector: state.customSelector,
+      max_chars: state.maxChars,
+    });
+    if (state.attached) await readPreview();
+  }
+
+  async function setScope(scope) {
+    state.scope = scope;
+    document.querySelectorAll('.pill-btn').forEach(b => b.classList.toggle('active', b.dataset.scope === scope));
+    await syncSettings();
+  }
+
+  async function scanReplies(silent = false) {
+    if (!state.attached || isScanningReplies) return;
+    isScanningReplies = true;
+    try {
+      if (!silent) await syncSettings();
+      const data = await api('/api/replies');
+      state.replies = data.items || [];
+      state.provider = data.provider || 'generic';
+      renderDivs();
+      await readPreview();
+    } finally {
+      isScanningReplies = false;
+    }
+  }
+
+  function renderDivs() {
+    const el = document.getElementById('divList');
+    if (!state.attached) {
+      el.innerHTML = `<div class="empty-state">Click <b>Select Tab</b> (top-left) to attach to any <b>existing</b> Chrome / Edge / Brave tab.</div>`;
+      return;
+    }
+    if (!state.replies.length) {
+      el.innerHTML = `<div class="empty-state">No reply blocks auto-detected (${escapeHtml(state.provider)}). Enter a custom CSS selector above or use <b>All Text (Capped)</b>.</div>`;
+      return;
+    }
+    const rev = [...state.replies].reverse();
+    el.innerHTML = rev.map(item => {
+      const isLatest = item.index === state.replies.length - 1;
+      const isSelected = (state.scope === 'div' && state.selectedDiv === item.index) || (state.scope === 'latest' && isLatest);
+      const estTok = Math.ceil(item.chars / 4);
+      return `
+        <div class="div-item ${isSelected ? 'selected' : ''}" onclick="selectDiv(${item.index})" title="Element: &lt;${escapeHtml(item.tag)}&gt;">
+          <div class="div-meta">
+            <span>${escapeHtml(item.label)} ${isLatest ? '(Latest)' : ''}</span>
+            <span class="badge">${item.chars.toLocaleString()} chars (~${estTok.toLocaleString()} tok)</span>
+          </div>
+          <div class="div-preview">${escapeHtml(item.preview)}</div>
+        </div>
+      `;
+    }).join('');
+  }
+
+  async function selectDiv(index) {
+    state.selectedDiv = index;
+    state.scope = 'div';
+    document.querySelectorAll('.pill-btn').forEach(b => b.classList.toggle('active', b.dataset.scope === 'div'));
+    renderDivs();
+    await syncSettings();
+  }
+
+  async function readPreview() {
+    if (!state.attached) return;
+    const data = await api('/api/read');
+    const box = document.getElementById('previewBox');
+    const banner = document.getElementById('truncBanner');
+    if (!data.ok) {
+      box.value = data.error || 'Failed to read tab.';
+      return;
+    }
+    box.value = data.content || '';
+    if (autoScrollLatest) {
+      box.scrollTop = box.scrollHeight;
+    }
+    banner.classList.toggle('show', Boolean(data.truncated));
+    const estTok = Math.ceil((data.returned_chars || 0) / 4);
+    document.getElementById('previewMeta').textContent =
+      `${data.selected_label || data.scope} (${data.provider}) — ${(data.returned_chars || 0).toLocaleString()} chars (~${estTok.toLocaleString()} tok if sent to AI)`;
+    document.getElementById('footerStats').textContent =
+      `Bridge Active on 127.0.0.1:9299  |  Provider: ${data.provider}  |  Replies detected: ${data.total_items || 0}  |  0 AI tokens spent`;
+  }
+
+  async function copyPreview() {
+    const val = document.getElementById('previewBox').value;
+    if (!val) return;
+    await navigator.clipboard.writeText(val);
+    document.getElementById('footerStats').textContent = 'Copied current slice to clipboard (0 disk writes)';
+  }
+
+  function escapeHtml(s) {
+    return String(s || '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+  }
+
+  // Heartbeat & clean auto-exit when this connector window/tab closes
+  function sendHeartbeat() {
+    fetch('/api/heartbeat', { method: 'POST', keepalive: true }).catch(() => {});
+  }
+  sendHeartbeat();
+  setInterval(sendHeartbeat, 5000);
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) sendHeartbeat();
+  });
+  window.addEventListener('pagehide', () => {
+    if (navigator.sendBeacon) {
+      navigator.sendBeacon('/api/ui-closed', '{}');
+    } else {
+      fetch('/api/ui-closed', { method: 'POST', keepalive: true }).catch(() => {});
+    }
+  });
+
+  // Restore saved Auto-Refresh, Auto-Scroll & Pane Height preferences
+  const savedRate = localStorage.getItem('br_refresh_rate') || 'never';
+  document.getElementById('refreshRateInput').value = savedRate;
+  setRefreshRate(savedRate);
+  document.getElementById('autoScrollChk').checked = autoScrollLatest;
+
+  // IDE-style draggable splitter between Reply List and Preview Box
+  (function initPaneResizer() {
+    const resizer = document.getElementById('paneResizer');
+    const divList = document.getElementById('divList');
+    const card = divList.parentElement;
+    const savedH = parseInt(localStorage.getItem('br_divlist_height') || '', 10);
+    if (!Number.isNaN(savedH) && savedH >= 0) {
+      divList.style.height = savedH + 'px';
+      divList.style.padding = savedH === 0 ? '0 16px' : '';
+    }
+
+    let dragging = false;
+    let startY = 0;
+    let startH = 0;
+
+    resizer.addEventListener('mousedown', (e) => {
+      dragging = true;
+      startY = e.clientY;
+      startH = divList.getBoundingClientRect().height;
+      resizer.classList.add('dragging');
+      document.body.style.cursor = 'ns-resize';
+      e.preventDefault();
+    });
+
+    window.addEventListener('mousemove', (e) => {
+      if (!dragging) return;
+      const maxH = Math.max(120, card.getBoundingClientRect().height - 260);
+      const nextH = Math.max(0, Math.min(maxH, Math.round(startH + (e.clientY - startY))));
+      divList.style.height = nextH + 'px';
+      divList.style.padding = nextH === 0 ? '0 16px' : '';
+    });
+
+    window.addEventListener('mouseup', () => {
+      if (!dragging) return;
+      dragging = false;
+      resizer.classList.remove('dragging');
+      document.body.style.cursor = '';
+      localStorage.setItem('br_divlist_height', String(Math.round(divList.getBoundingClientRect().height)));
+    });
+
+    resizer.addEventListener('dblclick', () => {
+      divList.style.height = '220px';
+      divList.style.padding = '';
+      localStorage.setItem('br_divlist_height', '220');
+    });
+  })();
+
+  // Initial status sync
+  api('/api/status').then(s => {
+    if (s && s.attached) {
+      state.attached = s.attached;
+      updateStatusUI();
+      scanReplies();
+    }
+  }).catch(() => {});
+</script>
+</body>
+</html>
