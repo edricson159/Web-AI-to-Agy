@@ -1,6 +1,6 @@
 ---
 name: browseread
-description: Read the latest AI reply or selected div from the live browser tab attached in BrowseRead standby bridge (`/browseread`) with strict token-saving caps and zero disk writes. Activate whenever the user starts a message with `/browseread` or asks to read the latest reply / div from their attached Chrome tab.
+description: Read the latest AI reply or selected div from the live browser tab attached in Web AI to Agy standby bridge (`/browseread`) with strict token-saving caps and zero disk writes. Activate whenever the user starts a message with `/browseread` or asks to read the latest reply / div from their attached Chrome tab.
 ---
 
 # `/browseread` — Zero-Browsing-Token Browser Bridge Skill

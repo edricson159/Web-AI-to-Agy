@@ -1,4 +1,4 @@
-# BrowseRead
+# Web AI to Agy
 
 A lightweight, zero-dependency, Cheat Engine-style standby bridge that attaches to your **existing Chrome / Edge / Brave tab** and feeds **only the latest AI reply or selected div** straight to Antigravity (`agy`) via `/browseread` — with **0 pip installs**, **0 disk writes**, and **0 browsing tokens**.
 

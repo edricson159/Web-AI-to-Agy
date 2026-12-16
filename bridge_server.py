@@ -395,7 +395,7 @@ def _start_auto_exit_watchdog(server: ThreadingHTTPServer, state: BridgeState) -
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="BrowseRead standby UI & local RAM bridge server.")
+    parser = argparse.ArgumentParser(description="Web AI to Agy standby UI & local RAM bridge server.")
     parser.add_argument("--port", type=int, default=BRIDGE_PORT, help="Bridge HTTP port (default 9299)")
     parser.add_argument("--no-browser", action="store_true", help="Start server without opening UI window")
     parser.add_argument("--no-auto-exit", action="store_true", help="Keep server running even if UI window closes")
