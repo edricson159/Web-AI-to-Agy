@@ -2,6 +2,8 @@
 
 A lightweight, zero-dependency, Cheat Engine-style standby bridge that attaches to your **existing Chrome / Edge / Brave tab** and feeds **only the latest AI reply or selected div** straight to Antigravity (`agy`) via `/browseread` — with **0 pip installs**, **0 disk writes**, and **0 browsing tokens**.
 
+> **Designed for free-tier users:** Let your browser AI webchat (Gemini, ChatGPT, Claude, etc.) do the heavy thinking and brainstorming, while `agy` simply pulls the final reply/notes/Markdown straight into your workspace without burning extra tokens.
+
 ## Features
 
 - **Attach to Existing Chrome Tabs (No Separate Browser Needed):** Auto-discovers Chrome 144+ `DevToolsActivePort` (`chrome://inspect/#remote-debugging`) and maintains one persistent CDP WebSocket session so Chrome only asks **Allow** once.
